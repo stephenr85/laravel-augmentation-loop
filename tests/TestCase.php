@@ -4,7 +4,7 @@ namespace Rushing\AugmentationLoop\Tests;
 
 use Orchestra\Testbench\TestCase as Orchestra;
 use Rushing\AugmentationLoop\AugmentationLoopServiceProvider;
-use Rushing\Popcorn\PopcornServiceProvider;
+use Rushing\Popcorn\Laravel\PopcornServiceProvider;
 
 abstract class TestCase extends Orchestra
 {

@@ -2,7 +2,8 @@
 
 namespace Rushing\AugmentationLoop;
 
-use Rushing\Popcorn\InvocableRegistry;
+use Rushing\Popcorn\Contracts\Invocable;
+use Rushing\Popcorn\Laravel\PopcornManager;
 
 /**
  * The domain-neutral augmentation-loop interpreter: the "deterministic-core + cacheable-AI-assets +
@@ -31,7 +32,7 @@ use Rushing\Popcorn\InvocableRegistry;
 class AugmentationLoop
 {
     public function __construct(
-        private InvocableRegistry $registry,
+        private PopcornManager $popcorn,
     ) {}
 
     /**
@@ -89,6 +90,36 @@ class AugmentationLoop
     }
 
     /**
+     * Resolve one stage by name, or `null` when nothing answers for it.
+     *
+     * ## Routed through the index, not asked of a shared pool
+     *
+     * A stage name is a KEY, and the registry that answers is whichever owner declared a root that
+     * prefixes it — found by longest prefix, with no participant naming another (registry-kernel
+     * ticket 40). This kernel used to hold a `Rushing\Popcorn\InvocableRegistry` directly, which meant
+     * it could only ever see stages written into the estate-wide shared pool; a host that declared its
+     * own root became invisible to it.
+     *
+     * That failure mode was **silent**, which is why it is worth spelling out. Every caller below
+     * treats an unresolvable stage as a skip — degrade-not-fabricate, deliberately — so a host
+     * re-homing its stages would not have produced an error. It would have produced a loop that ran
+     * zero stages and reported a clean degraded outcome. (The render leg throws on zero; the measure
+     * and refine legs do not.) `rushing/audiostud` is the live case: five `music.*` stages moving off
+     * `popcorn.invocables` onto a declared `music` root.
+     *
+     * `tryPop()` rather than `pop()` because a miss is this kernel's designed-for case. **Ambiguity
+     * still throws** — `tryPop()` softens the miss and not the ambiguity, which is right: a stage name
+     * two registries both claim is a wiring fault, and skipping it would hide that fault behind the
+     * same degradation that hides an honest absence.
+     */
+    private function stage(string $name): ?Invocable
+    {
+        $entry = $this->popcorn->tryPop($name);
+
+        return $entry instanceof Invocable ? $entry : null;
+    }
+
+    /**
      * Run the render stages in order, threading each stage's output forward. An unregistered render stage
      * degrades (skipped, logged) rather than aborting. Requires at least one render stage to actually run.
      *
@@ -103,13 +134,15 @@ class AugmentationLoop
         $ran = 0;
 
         foreach ($renderStages as $name) {
-            if (! $this->registry->has($name)) {
+            $stage = $this->stage($name);
+
+            if ($stage === null) {
                 $stagesRun[] = "{$name} (skipped)";
 
                 continue;
             }
 
-            $output = $this->registry->invoke($name, $payload);
+            $output = $stage->invoke($payload);
             $payload = array_merge($payload, $output);
             $stagesRun[] = $name;
             $ran++;
@@ -138,13 +171,15 @@ class AugmentationLoop
             return Verdict::degraded('no measure stage in plan');
         }
 
-        if (! $this->registry->has($measureStage)) {
+        $stage = $this->stage($measureStage);
+
+        if ($stage === null) {
             $stagesRun[] = "{$measureStage} (skipped)";
 
             return Verdict::degraded("measure stage '{$measureStage}' unreachable");
         }
 
-        $output = $this->registry->invoke($measureStage, $candidate);
+        $output = $stage->invoke($candidate);
         $stagesRun[] = $measureStage;
 
         return Verdict::fromArray($output);
@@ -160,13 +195,15 @@ class AugmentationLoop
      */
     private function refine(string $refineStage, array $intent, Verdict $verdict, array &$stagesRun): array
     {
-        if (! $this->registry->has($refineStage)) {
+        $stage = $this->stage($refineStage);
+
+        if ($stage === null) {
             $stagesRun[] = "{$refineStage} (skipped)";
 
             return $intent;
         }
 
-        $output = $this->registry->invoke($refineStage, [
+        $output = $stage->invoke([
             'intent' => $intent,
             'verdict' => [
                 'mandatory' => $verdict->mandatory,

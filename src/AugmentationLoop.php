@@ -111,12 +111,26 @@ class AugmentationLoop
      * still throws** — `tryPop()` softens the miss and not the ambiguity, which is right: a stage name
      * two registries both claim is a wiring fault, and skipping it would hide that fault behind the
      * same degradation that hides an honest absence.
+     *
+     * A resolved entry that is not an {@see Invocable} throws for the SAME reason. Folding it into
+     * the null return would put a wiring fault — a stage name routed to a registry holding something
+     * else — down the identical path as an honest absence, which is the exact defect this method's
+     * routing exists to end. Absence degrades; a wrong answer does not.
      */
     private function stage(string $name): ?Invocable
     {
         $entry = $this->popcorn->tryPop($name);
 
-        return $entry instanceof Invocable ? $entry : null;
+        if ($entry === null || $entry instanceof Invocable) {
+            return $entry;
+        }
+
+        throw new \RuntimeException(sprintf(
+            'Stage "%s" resolved to %s, which is not an Invocable — the key is routed to a registry '
+            .'that does not hold stages.',
+            $name,
+            get_debug_type($entry),
+        ));
     }
 
     /**

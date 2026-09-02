@@ -14,7 +14,7 @@ use Rushing\Popcorn\Laravel\PopcornManager;
  *   realize(renderStages) → measure(measureStage) → verdict{mandatory, advisory, metrics}
  *     mandatory        → abort loud
  *     keep best        → monotone by policy score (never returns a worse candidate)
- *     satisfied|maxIter→ stop
+ *     satisfied|maxIter|no metrics → stop
  *     else             → intent = refine(refineStage, intent, verdict); repeat
  *   → AugmentationOutcome{ bestArtifact, verdict, iterationLog }
  *
@@ -71,7 +71,11 @@ class AugmentationLoop
             }
 
             // Decide termination before logging, so a pass that refines records the refine it ran.
+            // A verdict with NO metrics (the measure stage absent or silent) has nothing to refine
+            // toward: re-realizing the same intent maxIters times would burn passes and report each
+            // as an iteration — so the loop stops, degrade-not-fabricate on the refine leg too.
             $stop = $policy->satisfied($verdict->metrics)
+                || $verdict->metrics === []
                 || $iter === $maxIters - 1
                 || $plan->refineStage === null;
 

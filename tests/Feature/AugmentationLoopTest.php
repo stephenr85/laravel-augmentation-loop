@@ -125,6 +125,23 @@ it('degrades-not-fabricates when the sampler is unregistered (falls back to the 
         ]);
 });
 
+it('stops after one pass when the measure stage is absent, even with a refine stage and iterations to spare', function () {
+    // No metrics ⇒ nothing to refine toward. Without this the loop would re-realize the same intent
+    // maxIters times and log each as an iteration — a degraded measure must not manufacture passes.
+    $this->music->register(new FakeStage('render.midi', fn () => ['artifact' => 'midi-preview']));
+    $refine = new FakeStage('refine', fn (array $in) => ['intent' => $in['intent']]);
+    $this->music->register($refine);
+
+    $plan = new LoopPlan(['music.render.midi'], 'music.measure', 'music.refine');
+    $policy = new FeedbackPolicy(maxIters: 3, thresholds: ['drift' => 3.0]);
+
+    $outcome = $this->loop->run($plan, $policy, []);
+
+    expect($outcome->iterations())->toBe(1)
+        ->and($refine->calls)->toHaveCount(0)
+        ->and($outcome->iterationLog[0]->stagesRun)->toBe(['music.render.midi', 'music.measure (skipped)']);
+});
+
 it('errors hard only when no render stage is registered (no candidate to keep)', function () {
     $plan = new LoopPlan(['music.render.midi'], 'music.measure');
     $policy = new FeedbackPolicy(maxIters: 1);

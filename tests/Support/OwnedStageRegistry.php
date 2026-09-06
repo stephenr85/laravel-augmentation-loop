@@ -7,7 +7,6 @@ use Rushing\Popcorn\InvocableRegistry;
 use Rushing\Popcorn\Registries\IsRegistry;
 use Rushing\Popcorn\Registries\OnDuplicate;
 use Rushing\Popcorn\Registries\Optionality;
-use Rushing\Popcorn\Registries\RegistryArity;
 
 /**
  * A stand-in for what a real host looks like AFTER registry-kernel ticket 40 — an owner that declares
@@ -18,10 +17,9 @@ use Rushing\Popcorn\Registries\RegistryArity;
  */
 #[IsRegistry(
     root: 'stages',
-    of: 'augmentation stages owned by a host that declares its own root',
-    arity: RegistryArity::PickOne,
     entryType: Invocable::class,
     onDuplicate: OnDuplicate::Supersede,
     optionality: Optionality::Optional,
+    description: 'augmentation stages owned by a host that declares its own root',
 )]
 class OwnedStageRegistry extends InvocableRegistry {}

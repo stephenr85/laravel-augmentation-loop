@@ -7,7 +7,6 @@ use Rushing\Popcorn\InvocableRegistry;
 use Rushing\Popcorn\Registries\IsRegistry;
 use Rushing\Popcorn\Registries\OnDuplicate;
 use Rushing\Popcorn\Registries\Optionality;
-use Rushing\Popcorn\Registries\RegistryArity;
 
 /**
  * Models `rushing/audiostud` exactly: a host whose stage names are already a `music.*` prefix family,
@@ -20,10 +19,9 @@ use Rushing\Popcorn\Registries\RegistryArity;
  */
 #[IsRegistry(
     root: 'music',
-    of: 'audiostud\'s music augmentation stages',
-    arity: RegistryArity::PickOne,
     entryType: Invocable::class,
     onDuplicate: OnDuplicate::Supersede,
     optionality: Optionality::Optional,
+    description: 'audiostud\'s music augmentation stages',
 )]
 class MusicStageRegistry extends InvocableRegistry {}

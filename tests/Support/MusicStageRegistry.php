@@ -5,8 +5,8 @@ namespace Rushing\AugmentationLoop\Tests\Support;
 use Rushing\Popcorn\Contracts\Invocable;
 use Rushing\Popcorn\InvocableRegistry;
 use Rushing\Popcorn\Registries\IsRegistry;
-use Rushing\Popcorn\Registries\OnDuplicate;
-use Rushing\Popcorn\Registries\Optionality;
+use Rushing\Popcorn\Registries\OnKeyDuplicate;
+use Rushing\Popcorn\Registries\PopulationRequirement;
 
 /**
  * Models `rushing/audiostud` exactly: a host whose stage names are already a `music.*` prefix family,
@@ -20,8 +20,8 @@ use Rushing\Popcorn\Registries\Optionality;
 #[IsRegistry(
     root: 'music',
     entryType: Invocable::class,
-    onDuplicate: OnDuplicate::Supersede,
-    optionality: Optionality::Optional,
+    onKeyDuplicate: OnKeyDuplicate::Supersede,
+    populationRequirement: PopulationRequirement::Optional,
     description: 'audiostud\'s music augmentation stages',
 )]
 class MusicStageRegistry extends InvocableRegistry {}

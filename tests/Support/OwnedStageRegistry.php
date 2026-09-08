@@ -5,8 +5,8 @@ namespace Rushing\AugmentationLoop\Tests\Support;
 use Rushing\Popcorn\Contracts\Invocable;
 use Rushing\Popcorn\InvocableRegistry;
 use Rushing\Popcorn\Registries\IsRegistry;
-use Rushing\Popcorn\Registries\OnDuplicate;
-use Rushing\Popcorn\Registries\Optionality;
+use Rushing\Popcorn\Registries\OnKeyDuplicate;
+use Rushing\Popcorn\Registries\PopulationRequirement;
 
 /**
  * A stand-in for what a real host looks like AFTER registry-kernel ticket 40 — an owner that declares
@@ -18,8 +18,8 @@ use Rushing\Popcorn\Registries\Optionality;
 #[IsRegistry(
     root: 'stages',
     entryType: Invocable::class,
-    onDuplicate: OnDuplicate::Supersede,
-    optionality: Optionality::Optional,
+    onKeyDuplicate: OnKeyDuplicate::Supersede,
+    populationRequirement: PopulationRequirement::Optional,
     description: 'augmentation stages owned by a host that declares its own root',
 )]
 class OwnedStageRegistry extends InvocableRegistry {}
